@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmConnect | From Farm to Your Home</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="navbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-icon">🌱</span> FarmConnect</a>
+  <nav>
+    <a class="active" href="{{ url_for('home') }}">Home</a>
+    <a href="#marketplace">Marketplace</a>
+    {% if session.get('role') == 'customer' %}
+      <a href="#my-orders">My Orders</a>
+    {% endif %}
+    <a href="#how-it-works">How it works</a>
+  </nav>
+
+  <div class="nav-actions">
+    {% if session.get('user_id') %}
+      {% if session.get('role') == 'farmer' %}
+        <a class="btn btn-light" href="{{ url_for('farmer_dashboard') }}">My Farm</a>
+      {% else %}
+        <a class="btn btn-light" href="{{ url_for('cart') }}">🛒 Cart</a>
+      {% endif %}
+      <span class="welcome">Hi, {{ session.get('name') }}</span>
+      <a class="btn btn-dark" href="{{ url_for('logout') }}">Logout</a>
+    {% else %}
+      <a class="login-link" href="{{ url_for('login') }}">Log in</a>
+      <a class="btn btn-dark" href="{{ url_for('register') }}">Join FarmConnect</a>
+    {% endif %}
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-wrap">
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main>
+
+<section class="hero">
+  <div class="hero-content">
+    <span class="eyebrow">GROWN WITH CARE · DELIVERED WITH TRUST</span>
+    <h1>Good food begins<br>with <em>good farmers.</em></h1>
+    <p>Discover fresh produce straight from the people who grow it. Fair prices for farmers, fresh choices for your family.</p>
+
+    <div class="hero-buttons">
+      <a class="btn btn-primary btn-large" href="#marketplace">Explore fresh produce <span>→</span></a>
+      <a class="text-button" href="{{ url_for('register') }}">I'm a farmer <span>↗</span></a>
+    </div>
+
+    <div class="hero-trust">
+      <span>✓ Direct from local farms</span>
+      <span>✓ Transparent pricing</span>
+    </div>
+  </div>
+
+  <div class="hero-note">
+    <span class="note-icon">✳</span>
+    <span><strong>Closer to the source.</strong><br>Better for everyone.</span>
+  </div>
+</section>
+
+<section class="stats">
+  <div><strong>01</strong><span>One platform connecting<br>farms and families</span></div>
+  <div><strong>100%</strong><span>Transparent product<br>and farmer details</span></div>
+  <div><strong>Fresh</strong><span>Seasonal produce<br>from local growers</span></div>
+</section>
+
+
+<!-- CUSTOMER ORDER TRACKING -->
+{% if session.get('role') == 'customer' %}
+<section class="section" id="my-orders">
+
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow green">YOUR PURCHASES</span>
+      <h2>My Orders<span class="green-dot">.</span></h2>
+      <p>Track each product separately, even when products come from different farmers.</p>
+    </div>
+  </div>
+
+  {% if customer_orders %}
+    <div class="customer-orders-grid">
+
+      {% for o in customer_orders %}
+      <article class="customer-order-card">
+
+        <div class="customer-order-heading">
+          <div>
+            <span class="eyebrow green">ORDER #{{ o.order_id }}</span>
+            <h3>{{ o.product_name }}</h3>
+            <p>
+              Farmer: {{ o.farmer_name }}<br>
+              {{ o.quantity }} {{ o.unit }} ·
+              ₹{{ '%.2f'|format(o.price) }} per {{ o.unit }}
+            </p>
+          </div>
+
+          {% if o.status == "Delivered" %}
+            <span class="status delivered-status">Delivered ✓</span>
+          {% elif o.status == "Out for Delivery" %}
+            <span class="status delivery-status">Out for Delivery</span>
+          {% else %}
+            <span class="status">{{ o.status }}</span>
+          {% endif %}
+        </div>
+
+        <div class="delivery-progress">
+          {% set stages = ["Placed", "Accepted", "Preparing", "Out for Delivery", "Delivered"] %}
+          {% set current_stage = stages.index(o.status) if o.status in stages else 0 %}
+
+          {% for stage in stages %}
+            <div class="delivery-stage {% if loop.index0 <= current_stage %}stage-completed{% endif %}">
+              <span class="stage-circle">
+                {% if loop.index0 < current_stage %}
+                  ✓
+                {% elif loop.index0 == current_stage %}
+                  ●
+                {% else %}
+                  {{ loop.index }}
+                {% endif %}
+              </span>
+              <span class="stage-name">{{ stage }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="customer-order-footer">
+          <span>Order date: {{ o.created_at }}</span>
+          <strong>Item total: ₹{{ '%.2f'|format(o.quantity * o.price) }}</strong>
+        </div>
+
+        <div class="payment-info">
+          <div class="payment-detail">
+            <span>💳 Payment Method</span>
+            <strong>
+              {% if o.payment_method == "UPI" %}
+                UPI (Demo)
+              {% else %}
+                Cash on Delivery
+              {% endif %}
+            </strong>
+          </div>
+
+          <div class="payment-detail">
+            <span>💰 Payment Status</span>
+
+            {% if o.payment_status == "Paid (Demo)" %}
+              <span class="payment-paid">Paid (Demo) ✓</span>
+            {% elif o.payment_status == "Paid" %}
+              <span class="payment-paid">Paid ✓</span>
+            {% else %}
+              <span class="payment-pending">Pending</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if o.status == "Delivered" %}
+          <p class="delivery-message">
+            🎉 This product has been delivered. Thank you for supporting our farmers!
+          </p>
+        {% elif o.status == "Out for Delivery" %}
+          <p class="delivery-message">🚚 This product is on its way!</p>
+        {% elif o.status == "Preparing" %}
+          <p class="delivery-message">📦 The farmer is preparing this product.</p>
+        {% elif o.status == "Accepted" %}
+          <p class="delivery-message">👍 The farmer has accepted your order.</p>
+        {% else %}
+          <p class="delivery-message">🌱 This product is being processed.</p>
+        {% endif %}
+
+      </article>
+      {% endfor %}
+
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div>🛍️</div>
+      <h3>No orders yet</h3>
+      <p>Your orders will appear here after you purchase fresh produce.</p>
+      <a class="btn btn-primary" href="#marketplace">Explore marketplace</a>
+    </div>
+  {% endif %}
+
+</section>
+{% endif %}
+
+
+<!-- MARKETPLACE -->
+<section class="section marketplace" id="marketplace">
+
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow green">THE FARMERS' MARKET</span>
+      <h2>Fresh from the farm<span class="green-dot">.</span></h2>
+      <p>Browse what's growing and support the people behind your food.</p>
+    </div>
+
+    {% if session.get('role') == 'farmer' %}
+      <a class="btn btn-dark" href="{{ url_for('farmer_dashboard') }}">Add your produce +</a>
+    {% endif %}
+  </div>
+
+  <form class="search-bar" method="get" action="{{ url_for('home') }}">
+    <span>⌕</span>
+
+    <input name="q" value="{{ search }}"
+           placeholder="Search tomatoes, mangoes, farmer location...">
+
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>
+          {{ c }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <input type="text" name="pincode"
+           value="{{ delivery_pincode }}"
+           placeholder="6-digit PIN code"
+           inputmode="numeric" pattern="[0-9]{6}"
+           maxlength="6" aria-label="Delivery PIN code">
+
+    <button class="btn btn-dark" type="submit">Search</button>
+  </form>
+
+
+  {% macro product_emoji(name) %}
+    {% set n = name|lower %}
+
+    {% if 'milk' in n %}🥛
+    {% elif 'curd' in n or 'yogurt' in n %}🥣
+    {% elif 'paneer' in n or 'cheese' in n %}🧀
+    {% elif 'butter' in n %}🧈
+    {% elif 'ghee' in n %}🫙
+    {% elif 'baby corn' in n or 'corn' in n or 'maize' in n %}🌽
+    {% elif 'tomato' in n %}🍅
+    {% elif 'carrot' in n %}🥕
+    {% elif 'broccoli' in n %}🥦
+    {% elif 'spinach' in n or 'palak' in n %}🥬
+    {% elif 'potato' in n %}🥔
+    {% elif 'onion' in n %}🧅
+    {% elif 'cabbage' in n %}🥬
+    {% elif 'cauliflower' in n %}🥦
+    {% elif 'brinjal' in n or 'eggplant' in n %}🍆
+    {% elif 'chilli' in n or 'pepper' in n %}🌶️
+    {% elif 'cucumber' in n %}🥒
+    {% elif 'peas' in n %}🫛
+    {% elif 'capsicum' in n %}🫑
+    {% elif 'beetroot' in n %}🍠
+    {% elif 'apple' in n %}🍎
+    {% elif 'mango' in n %}🥭
+    {% elif 'banana' in n %}🍌
+    {% elif 'orange' in n %}🍊
+    {% elif 'grapes' in n %}🍇
+    {% elif 'papaya' in n %}🍈
+    {% elif 'watermelon' in n %}🍉
+    {% elif 'pineapple' in n %}🍍
+    {% elif 'strawberry' in n %}🍓
+    {% elif 'ragi' in n or 'wheat' in n %}🌾
+    {% elif 'rice' in n %}🍚
+    {% elif 'grain' in n or 'millet' in n %}🌾
+    {% else %}🧺
+    {% endif %}
+  {% endmacro %}
+
+
+  <!-- GROUPED PRODUCT LISTINGS -->
+  <div class="product-grid">
+
+    {% for group in product_groups %}
+      {% set listings = group.listings %}
+
+      <article class="product-card">
+
+        <div class="product-photo">
+          {% if group.image_url %}
+            <img src="{{ group.image_url }}"
+                 alt="{{ group.display_name }}"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='grid'">
+            <div class="product-emoji" style="display:none">
+              {{ product_emoji(group.display_name) }}
+            </div>
+          {% else %}
+            <div class="product-emoji">
+              {{ product_emoji(group.display_name) }}
+            </div>
+          {% endif %}
+
+          <span class="category-tag">{{ group.category }}</span>
+        </div>
+
+        <div class="product-info">
+          <div class="product-title-row">
+            <h3>{{ group.display_name }}</h3>
+            <span class="seller-label">{{ listings|length }} farmer(s)</span>
+          </div>
+
+          <p class="product-description">
+            Fresh produce directly from local farmers.
+            Compare prices and select a suitable farmer.
+          </p>
+
+          {% if delivery_pincode %}
+            <p class="farmer-line">
+              📍 Showing farmers matching PIN code:
+              <strong>{{ delivery_pincode }}</strong>
+            </p>
+          {% else %}
+            <p class="farmer-line">📍 Available farmer locations</p>
+          {% endif %}
+
+          {% for p in listings %}
+            <div class="farmer-listing">
+
+              <div class="product-title-row">
+                <strong>{{ p.farmer_name }}</strong>
+                <strong>
+                  ₹{{ '%.2f'|format(p.price) }}
+                  <small>/ {{ p.unit }}</small>
+                </strong>
+              </div>
+
+              <p class="farmer-line">
+                📍 {{ p.farmer_location or 'Local farm' }}
+              </p>
+
+              <p class="farmer-line">
+                📮 PIN Code: {{ p.farmer_pincode or 'Not provided' }}
+              </p>
+
+              <p class="farmer-line">
+                📦 {{ p.quantity }} {{ p.unit }} available
+              </p>
+
+              {% if p.description %}
+                <p class="product-description">{{ p.description }}</p>
+              {% endif %}
+
+              <div class="product-bottom">
+                {% if session.get('role') == 'customer' %}
+                  {% if p.farmer_pincode %}
+                    <form method="post"
+                          action="{{ url_for('add_to_cart', product_id=p.id) }}"
+                          class="add-cart-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="number" name="quantity"
+                             value="1" min="1" max="{{ p.quantity }}"
+                             required class="quantity-input"
+                             aria-label="Choose quantity">
+                      <button class="add-btn" type="submit">
+                        Choose this farmer +
+                      </button>
+                    </form>
+                  {% else %}
+                    <button class="add-btn" type="button" disabled title="Farmer has not set a delivery PIN code yet">
+                      PIN code pending
+                    </button>
+                  {% endif %}
+                {% elif not session.get('user_id') %}
+                  <a class="add-btn" href="{{ url_for('login') }}">Login to buy</a>
+                {% else %}
+                  <span class="seller-label">Your marketplace</span>
+                {% endif %}
+              </div>
+
+            </div>
+          {% endfor %}
+
+        </div>
+      </article>
+
+    {% else %}
+      <div class="empty-state">
+        <div>🧺</div>
+        <h3>No matching products found</h3>
+        <p>
+          No products are currently available for your search or PIN code.
+          Try another search or PIN code.
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('home') }}">
+          View all products
+        </a>
+      </div>
+    {% endfor %}
+
+  </div>
+</section>
+
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how-it-works">
+  <div class="section-heading centered">
+    <div>
+      <span class="eyebrow green">SIMPLE BY NATURE</span>
+      <h2>From field to family<span class="green-dot">.</span></h2>
+      <p>A more direct way to buy and sell fresh produce.</p>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <span class="step-number">01</span>
+      <div class="step-icon">🧑‍🌾</div>
+      <h3>Farmers list produce</h3>
+      <p>Growers add their products, prices and available quantities.</p>
+    </div>
+
+    <div class="step">
+      <span class="step-number">02</span>
+      <div class="step-icon">🛍️</div>
+      <h3>Customers discover</h3>
+      <p>Families browse local produce and choose what they need.</p>
+    </div>
+
+    <div class="step">
+      <span class="step-number">03</span>
+      <div class="step-icon">🤝</div>
+      <h3>Buy directly</h3>
+      <p>Customers place orders and farmers receive the order details.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- JOIN FARMER BANNER -->
+<section class="join-banner">
+  <div>
+    <span class="eyebrow">GROW TOGETHER</span>
+    <h2>Are you growing something good?</h2>
+    <p>Bring your harvest to a community that values fresh food and fair prices.</p>
+  </div>
+
+  <a class="btn btn-white" href="{{ url_for('register') }}">
+    Join as a farmer <span>→</span>
+  </a>
+</section>
+
+</main>
+
+<footer>
+  <a class="brand footer-brand" href="{{ url_for('home') }}">🌱 FarmConnect</a>
+  <p>Connecting farms and families, one harvest at a time.</p>
+  <span>© 2026 FarmConnect · College project demo</span>
+</footer>
+
+</body>
+</html>

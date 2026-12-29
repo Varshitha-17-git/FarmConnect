@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in | FarmConnect</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+  <a class="brand auth-brand" href="{{ url_for('home') }}">🌱 FarmConnect</a>
+  <div class="auth-card">
+    <span class="eyebrow green">WELCOME BACK</span>
+    <h1>Log in to FarmConnect</h1>
+    <p class="muted">Your farm-to-home marketplace is waiting.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        Email address
+        <input type="email" name="email" required placeholder="you@example.com">
+      </label>
+      <label>
+        Password
+        <input type="password" name="password" required placeholder="Your password">
+      </label>
+      <button class="btn btn-primary full" type="submit">Log in</button>
+    </form>
+
+    <p class="auth-switch">New to FarmConnect? <a href="{{ url_for('register') }}">Create an account</a></p>
+    <a class="back-link" href="{{ url_for('home') }}">← Back to home</a>
+  </div>
+</body>
+</html>

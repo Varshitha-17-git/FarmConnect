@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create account | FarmConnect</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+  <a class="brand auth-brand" href="{{ url_for('home') }}">🌱 FarmConnect</a>
+  <div class="auth-card">
+    <span class="eyebrow green">JOIN OUR COMMUNITY</span>
+    <h1>Create your account</h1>
+    <p class="muted">Choose how you'd like to use FarmConnect.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        Full name
+        <input name="name" required placeholder="Your name">
+      </label>
+      <label>
+        Email address
+        <input type="email" name="email" required placeholder="you@example.com">
+      </label>
+      <label>
+        Password
+        <input type="password" name="password" minlength="6" required placeholder="At least 6 characters">
+      </label>
+      <label>
+        Location <span class="optional">(optional)</span>
+        <input name="location" placeholder="Village / City">
+      </label>
+      <label>
+        PIN Code <span class="optional">(6 digits · required for farmers to receive orders)</span>
+        <input type="text" name="pincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="e.g. 560086">
+      </label>
+      <label>
+        Register as
+        <select name="role" required>
+          <option value="customer">Customer – I want to buy produce</option>
+          <option value="farmer">Farmer – I want to sell produce</option>
+        </select>
+      </label>
+      <button class="btn btn-primary full" type="submit">Create account</button>
+    </form>
+
+    <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+    <a class="back-link" href="{{ url_for('home') }}">← Back to home</a>
+  </div>
+</body>
+</html>

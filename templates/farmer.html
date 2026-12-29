@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard | FarmConnect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="navbar">
+    <a class="brand" href="{{ url_for('home') }}">🌱 FarmConnect</a>
+    <nav>
+        <a href="{{ url_for('home') }}">Marketplace</a>
+    </nav>
+    <div class="nav-actions">
+        <span class="welcome">Farmer: {{ session.get('name') }}</span>
+        <a class="btn btn-dark" href="{{ url_for('logout') }}">Logout</a>
+    </div>
+</header>
+
+<main class="dashboard">
+
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow green">FARMER SPACE</span>
+            <h2>Your farm dashboard<span class="green-dot">.</span></h2>
+            <p>List your harvest and manage your marketplace products.</p>
+        </div>
+        <a class="btn btn-light" href="{{ url_for('home') }}">View marketplace ↗</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if not farmer.pincode %}
+        <div class="warning-banner">
+            ⚠️ Please set your 6-digit farm PIN code below. Customers cannot order your products until a PIN code is saved.
+        </div>
+    {% endif %}
+
+    <section class="panel">
+        <h3>📍 Your farm location</h3>
+        <p class="muted">
+            Enter your farm's 6-digit PIN code. Customers can use this
+            to find products available in their delivery area.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('update_farmer_pincode') }}"
+              class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>
+                Farm PIN Code
+                <input type="text" name="pincode"
+                       value="{{ farmer.pincode or '' }}"
+                       inputmode="numeric" pattern="[0-9]{6}"
+                       maxlength="6"
+                       placeholder="Enter 6-digit PIN code" required>
+            </label>
+            <button type="submit" class="btn btn-primary">
+                Save PIN Code
+            </button>
+        </form>
+    </section>
+
+    <div class="dashboard-grid">
+
+        <section class="panel">
+            <h3>＋ Add a product</h3>
+
+            <form method="post" action="{{ url_for('add_product') }}" class="auth-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label>
+                    Product name
+                    <input name="name" required placeholder="e.g. Fresh tomatoes">
+                </label>
+
+                <label>
+                    Category
+                    <select name="category" required>
+                        <option value="Vegetables">Vegetables</option>
+                        <option value="Fruits">Fruits</option>
+                        <option value="Grains">Grains</option>
+                        <option value="Dairy">Dairy</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </label>
+
+                <label>
+                    Description
+                    <textarea name="description" rows="3"
+                              placeholder="Tell customers about your produce"></textarea>
+                </label>
+
+                <div class="two-fields">
+                    <label>
+                        Price (₹)
+                        <input type="number" name="price" min="0.01"
+                               step="0.01" required>
+                    </label>
+                    <label>
+                        Quantity
+                        <input type="number" name="quantity" min="1"
+                               step="1" required>
+                    </label>
+                </div>
+
+                <label>
+                    Unit
+                    <select name="unit">
+                        <option value="kg">kg</option>
+                        <option value="piece">piece</option>
+                        <option value="dozen">dozen</option>
+                        <option value="litre">litre</option>
+                    </select>
+                </label>
+
+                <label>
+                    Product image URL <span class="optional">(optional)</span>
+                    <input type="url" name="image_url" placeholder="https://...">
+                </label>
+
+                <button class="btn btn-primary full" type="submit">
+                    Publish product
+                </button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h3>Your listed products</h3>
+
+            {% if products %}
+                <div class="dashboard-list">
+                    {% for p in products %}
+                        <div class="list-row">
+                            <div>
+                                <strong>{{ p.name }}</strong>
+                                <p>
+                                    ₹{{ '%.2f'|format(p.price) }} / {{ p.unit }}
+                                    · {{ p.quantity }} available
+                                </p>
+                            </div>
+
+                            <form method="post"
+                                  action="{{ url_for('delete_product', product_id=p.id) }}"
+                                  onsubmit="return confirm('Remove this product?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="remove-btn" type="submit">
+                                    Remove
+                                </button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">You haven't listed any products yet.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="panel order-panel">
+        <h3>Customer orders for your products</h3>
+        <p class="muted">
+            Each product has its own delivery progress and payment status.
+            You can update only your own products.
+        </p>
+
+        {% if orders %}
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Order</th>
+                        <th>Product</th>
+                        <th>Customer</th>
+                        <th>Quantity</th>
+                        <th>Price / Unit</th>
+                        <th>Delivery Details</th>
+                        <th>Payment</th>
+                        <th>Item Status</th>
+                        <th>Update</th>
+                    </tr>
+
+                    {% for o in orders %}
+                        <tr>
+                            <td>#{{ o.order_id }}</td>
+                            <td>{{ o.product_name }}</td>
+                            <td>{{ o.delivery_name or o.customer_name }}</td>
+                            <td>{{ o.quantity }} {{ o.unit }}</td>
+                            <td>₹{{ '%.2f'|format(o.price) }}</td>
+
+                            <td>
+                                <div class="farmer-delivery-details">
+                                    {% if o.phone %}
+                                        <p>
+                                            <strong>📞 Phone:</strong>
+                                            <a href="tel:{{ o.phone }}">{{ o.phone }}</a>
+                                        </p>
+                                    {% endif %}
+
+                                    {% if o.address %}
+                                        <p>
+                                            <strong>📍 Address:</strong><br>
+                                            {{ o.address }}, {{ o.locality }},
+                                            {{ o.city }} - {{ o.pincode }}
+                                        </p>
+                                    {% else %}
+                                        <p>Delivery address not available for this old order.</p>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <td>
+                                <div class="farmer-delivery-details">
+                                    <p>
+                                        <strong>Method:</strong>
+                                        {% if o.payment_method == "UPI" %}
+                                            UPI (Demo)
+                                        {% else %}
+                                            Cash on Delivery
+                                        {% endif %}
+                                    </p>
+                                    <p>
+                                        <strong>Payment:</strong>
+                                        {% if o.payment_status == "Paid (Demo)" %}
+                                            <span class="payment-paid">✓ Paid (Demo)</span>
+                                        {% elif o.payment_status == "Paid" %}
+                                            <span class="payment-paid">✓ Paid</span>
+                                        {% else %}
+                                            <span class="payment-pending">⏳ Pending</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="status">{{ o.status }}</span>
+                            </td>
+
+                            <td>
+                                {% if o.status != "Delivered" %}
+                                    <form method="post"
+                                          action="{{ url_for('update_order_item_status', item_id=o.item_id) }}"
+                                          class="delivery-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                        <select name="status" required>
+                                            {% if o.status == "Placed" %}
+                                                <option value="Accepted">Accepted</option>
+                                            {% elif o.status == "Accepted" %}
+                                                <option value="Preparing">Preparing</option>
+                                            {% elif o.status == "Preparing" %}
+                                                <option value="Out for Delivery">Out for Delivery</option>
+                                            {% elif o.status == "Out for Delivery" %}
+                                                <option value="Delivered">Delivered</option>
+                                            {% endif %}
+                                        </select>
+
+                                        <button type="submit" class="btn btn-primary">
+                                            Update
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="status">✓ Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        {% else %}
+            <p class="muted">Orders for your products will appear here.</p>
+        {% endif %}
+    </section>
+
+</main>
+</body>
+</html>

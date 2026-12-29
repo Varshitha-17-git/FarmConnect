@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart | FarmConnect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <a class="brand" href="{{ url_for('home') }}">🌱 FarmConnect</a>
+    <nav>
+        <a href="{{ url_for('home') }}">Continue shopping</a>
+    </nav>
+    <div class="nav-actions">
+        <a class="btn btn-dark" href="{{ url_for('logout') }}">Logout</a>
+    </div>
+</header>
+
+<main class="dashboard">
+
+    <span class="eyebrow green">YOUR BASKET</span>
+    <h2>Shopping cart<span class="green-dot">.</span></h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="panel cart-panel">
+
+        {% if items %}
+
+            {% if mixed_pincodes %}
+                <div class="warning-banner">
+                    ⚠️ Your cart contains items from farmers in different PIN codes. Please keep items from a single delivery PIN code per order before checking out.
+                </div>
+            {% endif %}
+
+            {% if missing_pincode %}
+                <div class="warning-banner">
+                    ⚠️ One or more items in your cart belong to a farmer who has not set a delivery PIN code yet. Please remove them to complete checkout.
+                </div>
+            {% endif %}
+
+            <!-- CART ITEMS -->
+            {% for item in items %}
+                <div class="cart-row">
+                    <div>
+                        <h3>{{ item.product.name }}</h3>
+                        <p>
+                            {{ item.quantity }} {{ item.product.unit }}
+                            × ₹{{ '%.2f'|format(item.product.price) }}
+                            · From {{ item.product.farmer_name }}
+                            {% if item.product.farmer_pincode %}
+                                (PIN: {{ item.product.farmer_pincode }})
+                            {% else %}
+                                (PIN: Not set)
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <strong>₹{{ '%.2f'|format(item.subtotal) }}</strong>
+
+                    <form method="post"
+                          action="{{ url_for('remove_from_cart', product_id=item.product.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="remove-btn" type="submit">Remove</button>
+                    </form>
+                </div>
+            {% endfor %}
+
+            <div class="cart-total">
+                <span>Total Amount</span>
+                <strong>₹{{ '%.2f'|format(total) }}</strong>
+            </div>
+
+            <!-- CHECKOUT DETAILS -->
+            <div class="delivery-form-section">
+
+                <h3>📍 Delivery Details</h3>
+                <p class="muted">Enter where you want your fresh produce delivered.</p>
+
+                <form method="post" action="{{ url_for('place_order') }}" class="auth-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- CUSTOMER DETAILS -->
+                    <label>
+                        Full Name
+                        <input
+                            type="text"
+                            name="delivery_name"
+                            placeholder="Enter your full name"
+                            value="{{ session.get('name', '') }}"
+                            required>
+                    </label>
+
+                    <label>
+                        Phone Number
+                        <input
+                            type="tel"
+                            name="phone"
+                            placeholder="Enter 10-digit phone number"
+                            pattern="[0-9]{10}"
+                            maxlength="10"
+                            minlength="10"
+                            required>
+                    </label>
+
+                    <label>
+                        House Number and Street
+                        <input
+                            type="text"
+                            name="address"
+                            placeholder="House number, street name"
+                            required>
+                    </label>
+
+                    <label>
+                        Area / Locality
+                        <input
+                            type="text"
+                            name="locality"
+                            placeholder="Enter your area or locality"
+                            required>
+                    </label>
+
+                    <div class="two-fields">
+                        <label>
+                            City
+                            <input
+                                type="text"
+                                name="city"
+                                placeholder="Enter city"
+                                required>
+                        </label>
+
+                        <label>
+                            PIN Code
+                            <input
+                                type="text"
+                                name="pincode"
+                                placeholder="6-digit PIN code"
+                                value="{{ suggested_pincode }}"
+                                pattern="[0-9]{6}"
+                                maxlength="6"
+                                minlength="6"
+                                required>
+                        </label>
+                    </div>
+
+                    <!-- PAYMENT METHOD -->
+                    <div class="payment-section">
+
+                        <h3>💳 Payment Method</h3>
+                        <p class="muted">Choose how you would like to pay.</p>
+
+                        <label class="payment-option">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                value="COD"
+                                checked
+                                required>
+
+                            <span class="payment-option-content">
+                                <strong>💵 Cash on Delivery</strong>
+                                <small>Pay the farmer when your order arrives.</small>
+                            </span>
+                        </label>
+
+                        <label class="payment-option">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                value="UPI">
+
+                            <span class="payment-option-content">
+                                <strong>📱 UPI Payment</strong>
+                                <small>Google Pay, PhonePe or other UPI apps (Demo payment).</small>
+                            </span>
+                        </label>
+
+                        <div class="upi-demo-note" id="upi-demo-note" style="display:none;">
+                            ℹ️ UPI payment is currently available in demo mode.
+                            No real money will be transferred.
+                        </div>
+
+                    </div>
+
+                    <button class="btn btn-primary full" type="submit">
+                        Confirm Order and Place Order →
+                    </button>
+
+                </form>
+
+            </div>
+
+            <p class="muted small-note">
+                FarmConnect college project demonstration.
+            </p>
+
+        {% else %}
+
+            <div class="empty-state">
+                <div>🧺</div>
+                <h3>Your cart is empty</h3>
+                <p>Explore the marketplace and add fresh produce.</p>
+                <a class="btn btn-primary" href="{{ url_for('home') }}">
+                    Browse products
+                </a>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<script>
+    const note = document.getElementById('upi-demo-note');
+    if (note) {
+        const updateNote = () => {
+            const selected = document.querySelector('input[name="payment_method"]:checked');
+            note.style.display = selected && selected.value === 'UPI' ? 'block' : 'none';
+        };
+        document.querySelectorAll('input[name="payment_method"]').forEach(el => {
+            el.addEventListener('change', updateNote);
+        });
+        updateNote();
+    }
+</script>
+
+</body>
+</html>

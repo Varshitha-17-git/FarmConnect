@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Successful | FarmConnect</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="auth-page">
+
+    <div class="success-card">
+
+        <div class="success-icon">✓</div>
+
+        <span class="eyebrow green">ORDER CONFIRMED</span>
+
+        <h1>Thank you for your order!</h1>
+
+        <p class="success-message">
+            Your order has been placed successfully.
+            Thank you for supporting our farmers.
+        </p>
+
+        <div class="order-number">
+            Order ID: <strong>#{{ order.id }}</strong>
+        </div>
+
+        <!-- ORDER SUMMARY -->
+        <div class="order-details">
+            <h2>Order Summary</h2>
+
+            {% for item in items %}
+            <div class="success-item">
+                <div>
+                    <strong>{{ item.product_name }}</strong>
+                    <p>
+                        {{ item.quantity }} {{ item.unit }} ×
+                        ₹{{ '%.2f'|format(item.price) }}
+                    </p>
+                </div>
+
+                <strong>
+                    ₹{{ '%.2f'|format(item.quantity * item.price) }}
+                </strong>
+            </div>
+            {% endfor %}
+
+            <div class="success-total">
+                <span>Total Amount</span>
+                <strong>₹{{ '%.2f'|format(order.total) }}</strong>
+            </div>
+        </div>
+
+        <!-- DELIVERY INFORMATION -->
+        <div class="confirmation-address">
+
+            <h2>📍 Delivery Information</h2>
+
+            <div class="address-detail">
+                <span>Customer Name</span>
+                <strong>{{ order.delivery_name or 'Not provided' }}</strong>
+            </div>
+
+            <div class="address-detail">
+                <span>Phone Number</span>
+                <strong>{{ order.phone or 'Not provided' }}</strong>
+            </div>
+
+            <div class="address-detail">
+                <span>Delivery Address</span>
+                <strong>
+                    {% if order.address %}
+                        {{ order.address }},
+                        {{ order.locality }},
+                        {{ order.city }} - {{ order.pincode }}
+                    {% else %}
+                        Not available
+                    {% endif %}
+                </strong>
+            </div>
+
+        </div>
+
+        <!-- PAYMENT INFORMATION -->
+        <div class="confirmation-address payment-confirmation">
+
+            <h2>💳 Payment Information</h2>
+
+            <div class="address-detail">
+                <span>Payment Method</span>
+                <strong>
+                    {% if order.payment_method == "UPI" %}
+                        UPI (Demo)
+                    {% else %}
+                        Cash on Delivery
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div class="address-detail">
+                <span>Payment Status</span>
+                <strong>
+                    {% if order.payment_status == "Paid (Demo)" %}
+                        ✓ Paid (Demo)
+                    {% elif order.payment_status == "Paid" %}
+                        ✓ Paid
+                    {% else %}
+                        ⏳ Pending
+                    {% endif %}
+                </strong>
+            </div>
+
+            {% if order.payment_method == "UPI" %}
+                <p class="demo-note">
+                    This is a simulated UPI payment for demonstration purposes.
+                    No real money has been transferred.
+                </p>
+            {% elif order.payment_status == "Paid" %}
+                <p class="demo-note">
+                    Payment has been received on delivery. Thank you!
+                </p>
+            {% else %}
+                <p class="demo-note">
+                    Please pay the total amount when your order is delivered.
+                </p>
+            {% endif %}
+
+        </div>
+
+        <!-- ORDER STATUS -->
+        <div class="order-status">
+            <span>Order Status</span>
+            <strong>✓ {{ order.status }}</strong>
+        </div>
+
+        <a href="{{ url_for('home') }}"
+           class="btn btn-primary full">
+            Continue Shopping →
+        </a>
+
+        <p class="demo-note">
+            FarmConnect · Connecting farmers and customers
+        </p>
+
+    </div>
+
+</body>
+</html>
